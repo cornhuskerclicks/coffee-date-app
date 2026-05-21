@@ -667,8 +667,22 @@ export default function DemoChat({ android, userId, autoPresent = false }: DemoC
                     <ArrowLeft className="h-4 w-4" />
                   </Button>
                   <div>
-                    <h1 className="text-lg font-semibold" style={{ color: isDarkMode ? "#ffffff" : "#000000" }}>
-                      {android.name} · {companyName}
+                    <h1 className="text-lg font-semibold flex items-center gap-2" style={{ color: isDarkMode ? "#ffffff" : "#000000" }}>
+                      <span>
+                        {android.name} · {companyName}
+                      </span>
+                      {android.is_bespoke && (
+                        <span
+                          className="text-[10px] font-bold tracking-wider px-1.5 py-0.5 rounded uppercase"
+                          style={{
+                            backgroundColor: "rgba(0, 170, 255, 0.15)",
+                            color: "#00AAFF",
+                            border: "1px solid rgba(0, 170, 255, 0.3)",
+                          }}
+                        >
+                          Bespoke
+                        </span>
+                      )}
                     </h1>
                     <p className="text-xs" style={{ color: isDarkMode ? "#999999" : "#666666" }}>
                       Coffee Date Demo
