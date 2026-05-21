@@ -668,7 +668,7 @@ export default function DemoChat({ android, userId, autoPresent = false }: DemoC
                   </Button>
                   <div>
                     <h1 className="text-lg font-semibold" style={{ color: isDarkMode ? "#ffffff" : "#000000" }}>
-                      {android.name} — {companyName}
+                      {android.name} · {companyName}
                     </h1>
                     <p className="text-xs" style={{ color: isDarkMode ? "#999999" : "#666666" }}>
                       Coffee Date Demo
