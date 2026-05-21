@@ -40,7 +40,7 @@ export async function POST(request: Request) {
         "anthropic-version": "2023-06-01",
       },
       body: JSON.stringify({
-        model: "claude-sonnet-4-20250514",
+        model: "claude-sonnet-4-5-20250929",
         max_tokens: 800,
         system: `You are a commercial research analyst providing realistic business metrics for market research.
 You give typical industry benchmarks based on publicly available business data.

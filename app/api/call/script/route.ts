@@ -87,7 +87,7 @@ export async function POST() {
         "anthropic-version": "2023-06-01",
       },
       body: JSON.stringify({
-        model: "claude-sonnet-4-20250514",
+        model: "claude-sonnet-4-5-20250929",
         max_tokens: 1500,
         system: `You are an expert sales coach building call scripts for AI service consultants. 
 You use the Chris Voss tactical empathy framework and SPIN selling methodology.

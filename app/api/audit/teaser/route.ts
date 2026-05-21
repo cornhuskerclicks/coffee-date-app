@@ -106,7 +106,7 @@ export async function POST(request: Request) {
       .join("\n")
 
     const message = await anthropic.messages.create({
-      model: "claude-sonnet-4-20250514",
+      model: "claude-sonnet-4-5-20250929",
       max_tokens: 300,
       messages: [
         {

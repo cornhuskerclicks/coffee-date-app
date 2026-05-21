@@ -133,7 +133,7 @@ export async function POST() {
           "anthropic-version": "2023-06-01",
         },
         body: JSON.stringify({
-          model: "claude-sonnet-4-20250514",
+          model: "claude-sonnet-4-5-20250929",
           max_tokens: 1200,
           system: `You are a pricing analyst for AI automation services in the United States in 2026. 
 You provide realistic market benchmarks based on what AI automation agencies actually charge. 

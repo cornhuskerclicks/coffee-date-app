@@ -44,7 +44,7 @@ export async function POST(request: Request) {
       "anthropic-version": "2023-06-01",
     },
     body: JSON.stringify({
-      model: "claude-sonnet-4-20250514",
+      model: "claude-sonnet-4-5-20250929",
       max_tokens: 3000,
       system: `You are an expert AI business consultant conducting an AI readiness audit for a business. 
 You analyze audit responses and provide specific, actionable recommendations.
