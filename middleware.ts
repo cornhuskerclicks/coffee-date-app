@@ -43,6 +43,13 @@ export async function middleware(request: NextRequest) {
     return NextResponse.next()
   }
 
+  // Public bespoke demo links: /demo/public/<token> and the supporting
+  // /api/demo/public/* endpoints. The token + RLS policy are the only
+  // authorization here; no Supabase session is required.
+  if (url.pathname.startsWith("/demo/public/") || url.pathname.startsWith("/api/demo/public/")) {
+    return NextResponse.next()
+  }
+
   // All other routes go through normal auth
   return await updateSession(request)
 }
