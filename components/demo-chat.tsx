@@ -124,13 +124,20 @@ export default function DemoChat({ android, userId, autoPresent = false }: DemoC
     android.business_context?.opening_service_phrase ||
     (android.business_context?.niche ? `getting a ${android.business_context.niche} quote` : "the service we discussed")
 
-  const firstAIMessage = extractFirstMessage(
-    android.prompt || "",
-    android.name,
-    companyName,
-    prospectName,
-    openingServicePhrase,
-  )
+  // Bespoke Androids set an explicit opening_message that we render
+  // verbatim as the first bubble. No regex extraction, no fallback.
+  // Standard Androids (and legacy bespoke without opening_message) keep
+  // the existing extractFirstMessage behavior unchanged.
+  const firstAIMessage =
+    android.is_bespoke && android.opening_message
+      ? android.opening_message
+      : extractFirstMessage(
+          android.prompt || "",
+          android.name,
+          companyName,
+          prospectName,
+          openingServicePhrase,
+        )
 
   const { messages, sendMessage, setMessages, status, error } = useChat({
     transport: new DefaultChatTransport({
