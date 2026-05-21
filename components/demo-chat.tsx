@@ -76,33 +76,38 @@ function extractFirstMessage(
   return `It's ${androidName} from ${companyName} here. Is this the same ${prospectName} that reached out about ${openingServicePhrase} in the last couple of months?`
 }
 
+// iMessage between two iPhones: both sides use iOS system blue (#007AFF)
+// with white text. Distinguished by tail/alignment, not colour. This is
+// the look the user asked for ("iphone messaging to an iphone, so blue
+// bubbles") — note real iMessage uses gray for the OTHER side, but the
+// explicit request is both blue.
 const aiBubble = {
-  backgroundColor: "#E5E5EA",
-  color: "#000000",
+  backgroundColor: "#007AFF",
+  color: "#FFFFFF",
   borderRadius: 18,
-  padding: "12px 16px",
-  maxWidth: "80%",
-  margin: "6px 0",
+  padding: "10px 14px",
+  maxWidth: "75%",
+  margin: "3px 0",
   whiteSpace: "pre-wrap" as const,
-  lineHeight: 1.45,
+  lineHeight: 1.35,
   fontSize: "15px",
-  fontWeight: 500,
+  fontWeight: 400,
   opacity: 1,
   mixBlendMode: "normal" as const,
-  fontFamily: "'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif",
+  fontFamily: "-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Helvetica Neue', sans-serif",
 }
 
 const userBubble = {
-  backgroundColor: "#089FEF",
+  backgroundColor: "#007AFF",
   color: "#FFFFFF",
   borderRadius: 18,
-  padding: "12px 16px",
-  maxWidth: "80%",
-  margin: "6px 0",
+  padding: "10px 14px",
+  maxWidth: "75%",
+  margin: "3px 0",
   whiteSpace: "pre-wrap" as const,
-  lineHeight: 1.45,
+  lineHeight: 1.35,
   fontSize: "15px",
-  fontWeight: 500,
+  fontWeight: 400,
   opacity: 1,
   mixBlendMode: "normal" as const,
   fontFamily: "'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif",
@@ -415,162 +420,352 @@ export default function DemoChat(props: DemoChatProps) {
           </button>
         )}
 
-        {/* Phone mockup centred */}
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', width: '100%', height: '100%', padding: '32px' }}>
+        {/* Phone mockup centred. The outer column stacks the phone +
+            "Powered by Aether Revive" caption directly underneath. */}
+        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', width: '100%', height: '100%', padding: '32px', gap: '16px' }}>
+          {/* iPhone bezel — black ring around the inner screen, mimicking
+              an iPhone 15-class device with Dynamic Island. */}
           <div
-            className="relative overflow-hidden"
+            className="relative"
             style={{
-              borderRadius: "40px",
-              backgroundColor: isDarkMode ? "#000000" : "#F4F4F6",
-              boxShadow: "0 10px 30px rgba(0,0,0,0.5), 0 0 25px rgba(8,159,239,0.2)",
+              borderRadius: "52px",
+              padding: "10px",
+              background: "linear-gradient(160deg, #1c1c1e 0%, #000000 50%, #1c1c1e 100%)",
+              boxShadow:
+                "0 30px 60px rgba(0,0,0,0.55), 0 0 0 1px rgba(255,255,255,0.06) inset, 0 0 25px rgba(8,159,239,0.18)",
               height: "85vh",
-              maxHeight: "800px",
+              maxHeight: "820px",
               width: "100%",
-              maxWidth: "420px",
+              maxWidth: "400px",
               display: "flex",
-              flexDirection: "column",
             }}
           >
-            {/* Minimal header for presentation */}
-            <header
-              className="flex-shrink-0 border-b px-4 py-3"
+            <div
+              className="relative overflow-hidden"
               style={{
-                background: isDarkMode
-                  ? "linear-gradient(180deg, #1a1a1a 0%, #0f0f0f 100%)"
-                  : "linear-gradient(180deg, #FAFAFA 0%, #F5F5F5 100%)",
-                borderColor: isDarkMode ? "rgba(255,255,255,0.1)" : "rgba(0,0,0,0.1)",
+                borderRadius: "42px",
+                backgroundColor: isDarkMode ? "#000000" : "#F4F4F6",
+                width: "100%",
+                height: "100%",
+                display: "flex",
+                flexDirection: "column",
               }}
             >
-              <div className="flex items-center justify-between">
-                <div>
-                  <h1 className="text-lg font-semibold" style={{ color: isDarkMode ? "#ffffff" : "#000000" }}>
-                    {android.name}
-                  </h1>
-                  <p className="text-xs" style={{ color: isDarkMode ? "#999999" : "#666666" }}>
-                    {companyName}
-                  </p>
+              {/* Dynamic Island */}
+              <div
+                aria-hidden
+                style={{
+                  position: "absolute",
+                  top: "10px",
+                  left: "50%",
+                  transform: "translateX(-50%)",
+                  width: "108px",
+                  height: "32px",
+                  borderRadius: "20px",
+                  backgroundColor: "#000000",
+                  zIndex: 5,
+                }}
+              />
+
+              {/* iOS status bar — time on the left, signal/wifi/battery on
+                  the right. Tucked around the Dynamic Island. */}
+              <div
+                aria-hidden
+                style={{
+                  height: "44px",
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "space-between",
+                  padding: "0 28px",
+                  fontFamily: "-apple-system, BlinkMacSystemFont, 'SF Pro Text', sans-serif",
+                  fontWeight: 600,
+                  fontSize: "15px",
+                  color: isDarkMode ? "#FFFFFF" : "#000000",
+                  flexShrink: 0,
+                  position: "relative",
+                  zIndex: 6,
+                }}
+              >
+                <span style={{ minWidth: "60px" }}>9:41</span>
+                <div style={{ display: "flex", alignItems: "center", gap: "5px" }}>
+                  {/* Signal bars */}
+                  <svg width="18" height="11" viewBox="0 0 18 11" fill="currentColor">
+                    <rect x="0" y="7" width="3" height="4" rx="0.5" />
+                    <rect x="5" y="5" width="3" height="6" rx="0.5" />
+                    <rect x="10" y="2" width="3" height="9" rx="0.5" />
+                    <rect x="15" y="0" width="3" height="11" rx="0.5" />
+                  </svg>
+                  {/* Wi-Fi */}
+                  <svg width="16" height="11" viewBox="0 0 16 11" fill="currentColor">
+                    <path d="M8 2.5c2.4 0 4.6 0.9 6.3 2.4l1.4-1.5C13.6 1.5 10.9 0.5 8 0.5S2.4 1.5 0.3 3.4l1.4 1.5C3.4 3.4 5.6 2.5 8 2.5zM8 5.5c1.6 0 3.1 0.6 4.2 1.6l1.4-1.5C12.1 4.3 10.1 3.5 8 3.5S3.9 4.3 2.4 5.6l1.4 1.5C4.9 6.1 6.4 5.5 8 5.5zM8 8.5c0.8 0 1.6 0.3 2.1 0.9L8 11l-2.1-1.6c0.5-0.6 1.3-0.9 2.1-0.9z" />
+                  </svg>
+                  {/* Battery */}
+                  <div style={{ display: "flex", alignItems: "center" }}>
+                    <div
+                      style={{
+                        width: "24px",
+                        height: "11px",
+                        border: `1px solid ${isDarkMode ? "rgba(255,255,255,0.6)" : "rgba(0,0,0,0.4)"}`,
+                        borderRadius: "3px",
+                        padding: "1px",
+                        position: "relative",
+                      }}
+                    >
+                      <div
+                        style={{
+                          width: "75%",
+                          height: "100%",
+                          backgroundColor: isDarkMode ? "#FFFFFF" : "#000000",
+                          borderRadius: "1.5px",
+                        }}
+                      />
+                    </div>
+                    <div
+                      style={{
+                        width: "1.5px",
+                        height: "4px",
+                        backgroundColor: isDarkMode ? "rgba(255,255,255,0.6)" : "rgba(0,0,0,0.4)",
+                        borderRadius: "0 1px 1px 0",
+                        marginLeft: "1px",
+                      }}
+                    />
+                  </div>
                 </div>
-                <div className="flex items-center gap-1">
+              </div>
+
+              {/* iMessage-style contact header. Centred avatar + name +
+                  "iMessage" tagline. Reset / dark toggle sit subtly in the
+                  top-right of this row. */}
+              <header
+                className="flex-shrink-0 border-b"
+                style={{
+                  background: isDarkMode
+                    ? "rgba(28,28,30,0.85)"
+                    : "rgba(248,248,250,0.85)",
+                  backdropFilter: "blur(20px)",
+                  WebkitBackdropFilter: "blur(20px)",
+                  borderColor: isDarkMode ? "rgba(255,255,255,0.08)" : "rgba(0,0,0,0.08)",
+                  padding: "8px 12px 12px 12px",
+                  position: "relative",
+                }}
+              >
+                <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: "4px" }}>
+                  {/* Contact monogram avatar */}
+                  <div
+                    aria-hidden
+                    style={{
+                      width: "44px",
+                      height: "44px",
+                      borderRadius: "50%",
+                      background: "linear-gradient(135deg, #B0B4BC 0%, #6E7178 100%)",
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "center",
+                      color: "#FFFFFF",
+                      fontFamily: "-apple-system, BlinkMacSystemFont, sans-serif",
+                      fontWeight: 500,
+                      fontSize: "18px",
+                      letterSpacing: "0.5px",
+                    }}
+                  >
+                    {(android.name || "A").trim().charAt(0).toUpperCase()}
+                  </div>
+                  <div
+                    style={{
+                      fontFamily: "-apple-system, BlinkMacSystemFont, 'SF Pro Text', sans-serif",
+                      fontSize: "13px",
+                      fontWeight: 500,
+                      color: isDarkMode ? "#FFFFFF" : "#000000",
+                      lineHeight: 1.2,
+                    }}
+                  >
+                    {android.name}
+                  </div>
+                  <div
+                    style={{
+                      fontFamily: "-apple-system, BlinkMacSystemFont, 'SF Pro Text', sans-serif",
+                      fontSize: "11px",
+                      color: isDarkMode ? "rgba(255,255,255,0.5)" : "rgba(60,60,67,0.6)",
+                      lineHeight: 1,
+                    }}
+                  >
+                    iMessage
+                  </div>
+                </div>
+                <div
+                  style={{
+                    position: "absolute",
+                    top: "8px",
+                    right: "8px",
+                    display: "flex",
+                    alignItems: "center",
+                    gap: "2px",
+                  }}
+                >
                   <Button
                     onClick={() => setResetDialogOpen(true)}
                     size="icon"
                     variant="ghost"
-                    className="h-8 w-8"
+                    className="h-7 w-7"
                     title="Reset demo"
                     aria-label="Reset demo"
-                    style={{ color: isDarkMode ? "#ffffff" : "#333333" }}
+                    style={{ color: isDarkMode ? "rgba(255,255,255,0.5)" : "rgba(0,0,0,0.4)" }}
                   >
-                    <RotateCcw className="h-4 w-4" />
+                    <RotateCcw className="h-3.5 w-3.5" />
                   </Button>
                   <Button
                     onClick={() => setIsDarkMode(!isDarkMode)}
                     size="icon"
                     variant="ghost"
-                    className="h-8 w-8"
-                    style={{ color: isDarkMode ? "#ffffff" : "#333333" }}
+                    className="h-7 w-7 text-xs"
+                    style={{ color: isDarkMode ? "rgba(255,255,255,0.5)" : "rgba(0,0,0,0.4)" }}
                   >
-                    {isDarkMode ? "☀️" : "🌙"}
+                    {isDarkMode ? "☀" : "☾"}
                   </Button>
                 </div>
-              </div>
-            </header>
+              </header>
 
-            {/* Chat messages */}
-            <div
-              className="flex-1 overflow-y-auto px-4 py-6 space-y-4 chat-window"
-              style={{
-                backgroundColor: "#FFFFFF",
-                color: "#000000",
-                padding: "20px",
-                overflowY: "auto",
-                height: "100%",
-                isolation: "isolate",
-                filter: "none",
-                boxShadow: "inset 0 -2px 4px rgba(0,0,0,0.06)",
-              }}
-            >
-              {showTypingForFirst && <TypingIndicator />}
+              {/* Chat messages */}
+              <div
+                className="flex-1 overflow-y-auto chat-window"
+                style={{
+                  backgroundColor: isDarkMode ? "#000000" : "#FFFFFF",
+                  color: isDarkMode ? "#FFFFFF" : "#000000",
+                  padding: "12px 16px",
+                  overflowY: "auto",
+                  height: "100%",
+                  display: "flex",
+                  flexDirection: "column",
+                  isolation: "isolate",
+                  filter: "none",
+                }}
+              >
+                {showTypingForFirst && <TypingIndicator />}
 
-              {showFirstMessage && (
-                <div
-                  className="animate-message-slide-in chat-message"
-                  data-role="assistant"
-                  style={{
-                    ...aiBubble,
-                    alignSelf: "flex-start",
-                    boxShadow: "0 2px 8px rgba(0,0,0,0.1)",
-                  }}
-                >
-                  <span style={{ color: "#000000", opacity: 1, mixBlendMode: "normal" }}>
-                    {firstAIMessage}
-                  </span>
-                </div>
-              )}
-
-              {messages.map((m, i) => {
-                const text = stripCompletionMarker(normalizeMessageText(m))
-                if (!text) return null
-                const isUser = m.role === "user"
-                return (
+                {showFirstMessage && (
                   <div
-                    key={i}
                     className="animate-message-slide-in chat-message"
-                    data-role={isUser ? "user" : "assistant"}
+                    data-role="assistant"
                     style={{
-                      ...(isUser ? userBubble : aiBubble),
-                      alignSelf: isUser ? "flex-end" : "flex-start",
-                      animationDelay: `${i * 100}ms`,
-                      boxShadow: "0 2px 8px rgba(0,0,0,0.1)",
+                      ...aiBubble,
+                      alignSelf: "flex-start",
                     }}
                   >
-                    <span style={{ color: isUser ? "#FFFFFF" : "#000000", opacity: 1, mixBlendMode: "normal" }}>
-                      {text}
+                    <span style={{ color: "#FFFFFF", opacity: 1, mixBlendMode: "normal" }}>
+                      {firstAIMessage}
                     </span>
                   </div>
-                )
-              })}
+                )}
 
-              {isLoading && <TypingIndicator />}
-              <div ref={messagesEndRef} />
-            </div>
+                {messages.map((m, i) => {
+                  const text = stripCompletionMarker(normalizeMessageText(m))
+                  if (!text) return null
+                  const isUser = m.role === "user"
+                  return (
+                    <div
+                      key={i}
+                      className="animate-message-slide-in chat-message"
+                      data-role={isUser ? "user" : "assistant"}
+                      style={{
+                        ...(isUser ? userBubble : aiBubble),
+                        alignSelf: isUser ? "flex-end" : "flex-start",
+                        animationDelay: `${i * 100}ms`,
+                      }}
+                    >
+                      <span style={{ color: "#FFFFFF", opacity: 1, mixBlendMode: "normal" }}>
+                        {text}
+                      </span>
+                    </div>
+                  )
+                })}
 
-            {/* Input area */}
-            <div
-              className="flex-shrink-0 border-t px-4 py-3"
-              style={{
-                background: isDarkMode
-                  ? "linear-gradient(180deg, #0f0f0f 0%, #1a1a1a 100%)"
-                  : "linear-gradient(180deg, #F5F5F5 0%, #FAFAFA 100%)",
-                borderColor: isDarkMode ? "rgba(255,255,255,0.1)" : "rgba(0,0,0,0.1)",
-                borderBottomLeftRadius: "40px",
-                borderBottomRightRadius: "40px",
-                padding: "12px 16px",
-              }}
-            >
-              <form onSubmit={handleSubmit} className="flex gap-2">
-                <Input
-                  value={input}
-                  onChange={(e) => setInput(e.target.value)}
-                  placeholder={showFirstMessage ? "Type as the prospect…" : "Waiting for Android..."}
-                  disabled={isLoading || !showFirstMessage}
-                  autoComplete="off"
-                  className="rounded-full h-11 px-4 transition-all duration-300 disabled:opacity-50"
-                  style={{
-                    backgroundColor: isDarkMode ? "#1a1a1a" : "#FFFFFF",
-                    borderColor: isDarkMode ? "rgba(255,255,255,0.1)" : "rgba(0,0,0,0.1)",
-                    color: isDarkMode ? "#ffffff" : "#000000",
-                  }}
-                />
-                <Button
-                  type="submit"
-                  disabled={isLoading || !input.trim() || !showFirstMessage}
-                  size="icon"
-                  className="bg-aether text-white hover:bg-aether/90 hover:shadow-[0_0_20px_rgba(8,159,239,0.5)] hover:scale-105 rounded-full h-11 w-11 transition-all duration-300 disabled:opacity-50 disabled:hover:scale-100"
-                >
-                  <Send className="h-4 w-4" />
-                </Button>
-              </form>
+                {isLoading && <TypingIndicator />}
+                <div ref={messagesEndRef} />
+              </div>
+
+              {/* iOS-style input bar: rounded pill, send arrow on the right.
+                  Bottom padding leaves room for the home indicator. */}
+              <div
+                className="flex-shrink-0"
+                style={{
+                  background: isDarkMode ? "#000000" : "#FFFFFF",
+                  borderTop: `1px solid ${isDarkMode ? "rgba(255,255,255,0.08)" : "rgba(0,0,0,0.08)"}`,
+                  padding: "8px 12px 22px 12px",
+                }}
+              >
+                <form onSubmit={handleSubmit} style={{ display: "flex", gap: "6px", alignItems: "center" }}>
+                  <Input
+                    value={input}
+                    onChange={(e) => setInput(e.target.value)}
+                    placeholder={showFirstMessage ? "iMessage" : "Waiting…"}
+                    disabled={isLoading || !showFirstMessage}
+                    autoComplete="off"
+                    className="rounded-full h-9 px-4 disabled:opacity-50"
+                    style={{
+                      backgroundColor: isDarkMode ? "#1c1c1e" : "#FFFFFF",
+                      border: `1px solid ${isDarkMode ? "rgba(255,255,255,0.15)" : "rgba(0,0,0,0.18)"}`,
+                      color: isDarkMode ? "#FFFFFF" : "#000000",
+                      fontFamily: "-apple-system, BlinkMacSystemFont, 'SF Pro Text', sans-serif",
+                      fontSize: "15px",
+                    }}
+                  />
+                  <button
+                    type="submit"
+                    disabled={isLoading || !input.trim() || !showFirstMessage}
+                    aria-label="Send"
+                    style={{
+                      width: "30px",
+                      height: "30px",
+                      borderRadius: "50%",
+                      border: "none",
+                      backgroundColor: input.trim() && !isLoading && showFirstMessage ? "#007AFF" : isDarkMode ? "#3a3a3c" : "#D1D1D6",
+                      color: "#FFFFFF",
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "center",
+                      cursor: input.trim() && !isLoading && showFirstMessage ? "pointer" : "default",
+                      transition: "background-color 0.15s ease",
+                      flexShrink: 0,
+                    }}
+                  >
+                    <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
+                      <path d="M7 11V3M7 3L3.5 6.5M7 3l3.5 3.5" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+                    </svg>
+                  </button>
+                </form>
+              </div>
+
+              {/* Home indicator pill at the very bottom of the screen */}
+              <div
+                aria-hidden
+                style={{
+                  position: "absolute",
+                  bottom: "6px",
+                  left: "50%",
+                  transform: "translateX(-50%)",
+                  width: "134px",
+                  height: "5px",
+                  borderRadius: "3px",
+                  backgroundColor: isDarkMode ? "rgba(255,255,255,0.4)" : "rgba(0,0,0,0.35)",
+                  zIndex: 5,
+                }}
+              />
             </div>
+          </div>
+
+          {/* Powered by Aether Revive — small caption directly beneath the
+              phone. Kept neutral and unobtrusive. */}
+          <div
+            style={{
+              fontFamily: "-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Inter', sans-serif",
+              fontSize: "11px",
+              fontWeight: 500,
+              letterSpacing: "0.4px",
+              color: "rgba(255,255,255,0.4)",
+              textAlign: "center",
+            }}
+          >
+            Powered by <span style={{ color: "#089FEF" }}>Aether Revive</span>
           </div>
         </div>
 
