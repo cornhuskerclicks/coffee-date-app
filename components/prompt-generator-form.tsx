@@ -10,6 +10,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Loader2, Sparkles, Copy, Check, ArrowLeft } from "lucide-react"
 import { generatePrompt } from "@/app/actions/generate-prompt"
 import { createClient } from "@/lib/supabase/client"
+import { useToast } from "@/hooks/use-toast"
 
 interface PromptGeneratorFormProps {
   userId: string
@@ -29,6 +30,18 @@ export default function PromptGeneratorForm({ userId }: PromptGeneratorFormProps
   const router = useRouter()
   const supabase = createClient()
   const searchParams = useSearchParams()
+  const { toast } = useToast()
+
+  // Bespoke mode: when true, the entire structured Phase 1/Phase 2 flow is
+  // hidden and replaced with a 3-field form that writes the operator's
+  // pasted text verbatim into androids.prompt. The chat route already uses
+  // android.prompt as the Claude system message, so no API changes are
+  // needed — bespoke is purely a save-path variant.
+  const [bespokeMode, setBespokeMode] = useState(false)
+  const [bespokePersonaName, setBespokePersonaName] = useState("")
+  const [bespokeBusinessName, setBespokeBusinessName] = useState("")
+  const [bespokeSystemPrompt, setBespokeSystemPrompt] = useState("")
+  const [bespokeSaving, setBespokeSaving] = useState(false)
 
   // Agent / audit URL params still flow through to the prefill API so Claude
   // can seed from a template, but the visible banner has been removed per
@@ -204,6 +217,50 @@ export default function PromptGeneratorForm({ userId }: PromptGeneratorFormProps
     setNicheSlug("")
   }
 
+  // Bespoke save: write the pasted text verbatim into androids.prompt.
+  // Note that the schema only supports columns that actually exist —
+  // website_url / prospect_first_name / opening_service_phrase /
+  // positive_response_message / negative_response_message live inside
+  // business_context jsonb on standard Androids and are simply omitted
+  // for bespoke ones (business_context is left null).
+  const handleSaveBespokeAndroid = async () => {
+    if (!bespokePersonaName.trim() || !bespokeBusinessName.trim() || !bespokeSystemPrompt.trim()) return
+    setBespokeSaving(true)
+    try {
+      const { data, error } = await supabase
+        .from("androids")
+        .insert({
+          user_id: userId,
+          name: bespokePersonaName.trim(),
+          company_name: bespokeBusinessName.trim(),
+          prompt: bespokeSystemPrompt,
+          is_bespoke: true,
+          niche: null,
+          business_context: null,
+          ai_prefilled: false,
+        })
+        .select()
+        .single()
+
+      if (error || !data) {
+        console.error("[v0] Failed to save bespoke Android:", error)
+        toast({
+          title: "Failed to save bespoke Android",
+          description: error?.message ?? "Unknown error",
+          variant: "destructive",
+        })
+        return
+      }
+
+      toast({
+        title: `Bespoke Android "${bespokePersonaName}" saved`,
+      })
+      router.push("/prompt-generator/my-androids")
+    } finally {
+      setBespokeSaving(false)
+    }
+  }
+
   const isPhase1Valid =
     businessName.trim() &&
     websiteUrl.trim() &&
@@ -216,38 +273,159 @@ export default function PromptGeneratorForm({ userId }: PromptGeneratorFormProps
 
   const isPhase2Valid = qualifyingQuestion.trim()
 
+  // Title row with the Standard / Bespoke toggle. Reused across both the
+  // "result view" and the "form view" so the toggle is always visible
+  // directly across from the H1.
+  const pageHeader = (
+    <div className="mb-8 flex items-start justify-between gap-4">
+      <div>
+        <h1 className="text-4xl font-bold mb-2">Prompt Generator</h1>
+        <p className="text-muted-foreground text-lg">
+          Create custom Coffee Date prompts for your androids
+        </p>
+      </div>
+      <button
+        type="button"
+        onClick={() => setBespokeMode(!bespokeMode)}
+        className={`shrink-0 px-4 py-2 rounded-full text-sm font-semibold transition-all border ${
+          bespokeMode
+            ? "bg-[#00AAFF] text-black border-[#00AAFF]"
+            : "bg-white/[0.03] text-white/60 border-white/[0.08] hover:text-white"
+        }`}
+        aria-pressed={bespokeMode}
+      >
+        {bespokeMode ? "Bespoke Mode" : "Standard Mode"}
+      </button>
+    </div>
+  )
+
   if (generatedPrompt) {
     return (
-      <Card className="glass glass-border">
-        <CardHeader>
-          <CardTitle className="text-white">Generated Coffee Date Prompt</CardTitle>
-          <CardDescription className="text-white-secondary">Your Android is ready to use</CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-6">
-          <div className="bg-black/40 p-4 rounded-lg max-h-96 overflow-y-auto border border-white/10">
-            <pre className="text-sm whitespace-pre-wrap font-mono text-white">{generatedPrompt}</pre>
-          </div>
+      <>
+        {pageHeader}
+        <Card className="glass glass-border">
+          <CardHeader>
+            <CardTitle className="text-white">Generated Coffee Date Prompt</CardTitle>
+            <CardDescription className="text-white-secondary">Your Android is ready to use</CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-6">
+            <div className="bg-black/40 p-4 rounded-lg max-h-96 overflow-y-auto border border-white/10">
+              <pre className="text-sm whitespace-pre-wrap font-mono text-white">{generatedPrompt}</pre>
+            </div>
 
-          <div className="flex gap-4">
-            <Button
-              onClick={handleCopy}
-              variant="outline"
-              className="flex-1 border-aether text-aether hover:bg-aether hover:text-white bg-transparent"
-            >
-              {copied ? <Check className="h-4 w-4 mr-2" /> : <Copy className="h-4 w-4 mr-2" />}
-              {copied ? "Copied!" : "Copy Prompt"}
-            </Button>
-            <Button onClick={handleUseInBuilder} className="flex-1 bg-aether text-white hover:aether-glow">
-              Use in Android Builder
-            </Button>
-          </div>
-        </CardContent>
-      </Card>
+            <div className="flex gap-4">
+              <Button
+                onClick={handleCopy}
+                variant="outline"
+                className="flex-1 border-aether text-aether hover:bg-aether hover:text-white bg-transparent"
+              >
+                {copied ? <Check className="h-4 w-4 mr-2" /> : <Copy className="h-4 w-4 mr-2" />}
+                {copied ? "Copied!" : "Copy Prompt"}
+              </Button>
+              <Button onClick={handleUseInBuilder} className="flex-1 bg-aether text-white hover:aether-glow">
+                Use in Android Builder
+              </Button>
+            </div>
+          </CardContent>
+        </Card>
+      </>
+    )
+  }
+
+  // Bespoke mode short-circuits the entire structured form.
+  if (bespokeMode) {
+    const bespokeValid =
+      bespokePersonaName.trim() && bespokeBusinessName.trim() && bespokeSystemPrompt.trim()
+
+    return (
+      <>
+        {pageHeader}
+        <Card className="glass glass-border">
+          <CardHeader>
+            <CardTitle className="text-white">Bespoke Android</CardTitle>
+            <CardDescription className="text-white/60">
+              Paste a complete Claude system prompt. Aether Revive will not modify it.
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <div className="space-y-5">
+              <div>
+                <label className="text-white/70 text-sm font-semibold block mb-2">
+                  AI Persona Name <span className="text-red-400">*</span>
+                </label>
+                <input
+                  type="text"
+                  value={bespokePersonaName}
+                  onChange={(e) => setBespokePersonaName(e.target.value)}
+                  placeholder="e.g. James"
+                  className="w-full bg-white/[0.03] border border-white/[0.08] rounded-lg px-4 py-2.5 text-white text-sm focus:border-[#00AAFF]/40 outline-none"
+                />
+                <p className="text-white/30 text-xs mt-1.5">
+                  Used for display on the Coffee Date Demo screen only
+                </p>
+              </div>
+
+              <div>
+                <label className="text-white/70 text-sm font-semibold block mb-2">
+                  Business Name <span className="text-red-400">*</span>
+                </label>
+                <input
+                  type="text"
+                  value={bespokeBusinessName}
+                  onChange={(e) => setBespokeBusinessName(e.target.value)}
+                  placeholder="e.g. P3 Jets"
+                  className="w-full bg-white/[0.03] border border-white/[0.08] rounded-lg px-4 py-2.5 text-white text-sm focus:border-[#00AAFF]/40 outline-none"
+                />
+                <p className="text-white/30 text-xs mt-1.5">
+                  Used for display on the Coffee Date Demo screen only
+                </p>
+              </div>
+
+              <div>
+                <label className="text-white/70 text-sm font-semibold block mb-2">
+                  Custom System Prompt <span className="text-red-400">*</span>
+                </label>
+                <textarea
+                  value={bespokeSystemPrompt}
+                  onChange={(e) => setBespokeSystemPrompt(e.target.value)}
+                  placeholder="Paste your complete Claude system prompt here. This will be sent to Claude exactly as written, with no modifications or wrapping."
+                  rows={20}
+                  className="w-full bg-white/[0.03] border border-white/[0.08] rounded-lg px-4 py-3 text-white text-sm focus:border-[#00AAFF]/40 outline-none font-mono leading-relaxed"
+                />
+                <p className="text-white/30 text-xs mt-1.5">
+                  Whatever you paste here becomes the entire system prompt. Aether Revive will NOT modify it,
+                  inject variables, or add any wrapping. You are responsible for the opening message,
+                  conversation architecture, [CONVERSATION_COMPLETE] trigger, and all edge case handling
+                  within the prompt itself.
+                </p>
+              </div>
+
+              <button
+                type="button"
+                onClick={handleSaveBespokeAndroid}
+                disabled={!bespokeValid || bespokeSaving}
+                className="w-full bg-[#00AAFF] text-black font-bold text-sm py-3 rounded-lg hover:bg-[#00AAFF]/90 disabled:opacity-40 disabled:cursor-not-allowed min-h-[44px] inline-flex items-center justify-center gap-2"
+              >
+                {bespokeSaving ? (
+                  <>
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                    Saving...
+                  </>
+                ) : (
+                  "Save Bespoke Android"
+                )}
+              </button>
+            </div>
+          </CardContent>
+        </Card>
+      </>
     )
   }
 
   return (
-    <Card className="glass glass-border">
+    <>
+      {pageHeader}
+      <Card className="glass glass-border">
       <CardHeader>
         <CardTitle className="text-white">Build Android</CardTitle>
         <CardDescription className="text-white/60">
@@ -477,5 +655,6 @@ export default function PromptGeneratorForm({ userId }: PromptGeneratorFormProps
         )}
       </CardContent>
     </Card>
+    </>
   )
 }

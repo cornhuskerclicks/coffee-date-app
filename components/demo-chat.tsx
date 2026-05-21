@@ -111,7 +111,11 @@ export default function DemoChat({ android, userId, autoPresent = false }: DemoC
   // prevents accidental clicks during a live demo from wiping the chat.
   const [resetDialogOpen, setResetDialogOpen] = useState(false)
 
-  const companyName = android.business_context?.company_name || android.business_context?.businessName || "My Business"
+  const companyName =
+    android.business_context?.company_name ||
+    android.business_context?.businessName ||
+    android.company_name ||
+    "My Business"
   // Read the prospect name and opening service phrase off business_context so
   // the FIRST MESSAGE SENT fallback (legacy Androids only) renders a fully
   // personalised opener instead of the old "the same person" placeholder.
