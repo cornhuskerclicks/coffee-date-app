@@ -295,16 +295,17 @@ export default function DemoChat(props: DemoChatProps) {
     setTimeout(checkStyles, 3000)
   }, [])
 
-  // Escape key to exit presentation mode
+  // Escape key to exit presentation mode. Disabled on public shareable
+  // links — the only way out should be closing the browser tab.
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape" && presentationMode) {
+      if (e.key === "Escape" && presentationMode && !isPublic) {
         setPresentationMode(false)
       }
     }
     window.addEventListener("keydown", handleKeyDown)
     return () => window.removeEventListener("keydown", handleKeyDown)
-  }, [presentationMode])
+  }, [presentationMode, isPublic])
 
   // Hide sidebar and header when in presentation mode
   useEffect(() => {
@@ -384,31 +385,35 @@ export default function DemoChat(props: DemoChatProps) {
           justifyContent: 'center',
         }}
       >
-        {/* Exit button — top right corner, subtle */}
-        <button
-          onClick={() => setPresentationMode(false)}
-          style={{
-            position: 'absolute',
-            top: '16px',
-            right: '16px',
-            zIndex: 100000,
-            display: 'flex',
-            alignItems: 'center',
-            gap: '6px',
-            padding: '6px 12px',
-            fontSize: '12px',
-            color: 'rgba(255,255,255,0.4)',
-            background: 'transparent',
-            border: '0.5px solid rgba(255,255,255,0.15)',
-            borderRadius: '6px',
-            cursor: 'pointer',
-          }}
-        >
-          <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
-            <path d="M2 2l8 8M10 2l-8 8" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round"/>
-          </svg>
-          Exit presentation
-        </button>
+        {/* Exit button — top right corner, subtle. Hidden on public
+            shareable links so the prospect can only close the demo by
+            shutting the browser tab. Operators retain the exit affordance. */}
+        {!isPublic && (
+          <button
+            onClick={() => setPresentationMode(false)}
+            style={{
+              position: 'absolute',
+              top: '16px',
+              right: '16px',
+              zIndex: 100000,
+              display: 'flex',
+              alignItems: 'center',
+              gap: '6px',
+              padding: '6px 12px',
+              fontSize: '12px',
+              color: 'rgba(255,255,255,0.4)',
+              background: 'transparent',
+              border: '0.5px solid rgba(255,255,255,0.15)',
+              borderRadius: '6px',
+              cursor: 'pointer',
+            }}
+          >
+            <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
+              <path d="M2 2l8 8M10 2l-8 8" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round"/>
+            </svg>
+            Exit presentation
+          </button>
+        )}
 
         {/* Phone mockup centred */}
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', width: '100%', height: '100%', padding: '32px' }}>
