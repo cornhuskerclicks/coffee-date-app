@@ -3,6 +3,7 @@ import { redirect } from "next/navigation"
 import Link from "next/link"
 import { Button } from "@/components/ui/button"
 import { Plus, Play, Sparkles } from "lucide-react"
+import { CopyDemoLinkButton } from "@/components/copy-demo-link-button"
 
 // Minimal listing page so the bespoke save flow has a destination and the
 // operator can spot bespoke Androids at a glance via the BESPOKE badge.
@@ -21,7 +22,7 @@ export default async function MyAndroidsPage() {
 
   const { data: androids } = await supabase
     .from("androids")
-    .select("id, name, company_name, niche, is_bespoke, created_at")
+    .select("id, name, company_name, niche, is_bespoke, public_demo_token, created_at")
     .eq("user_id", user.id)
     .order("created_at", { ascending: false })
 
@@ -69,17 +70,22 @@ export default async function MyAndroidsPage() {
                     <span className="text-sm text-white/50 truncate">· {android.company_name}</span>
                   )}
                 </div>
-                <Button
-                  asChild
-                  variant="outline"
-                  size="sm"
-                  className="border-aether text-aether hover:bg-aether hover:text-white bg-transparent shrink-0"
-                >
-                  <Link href={`/demo/${android.id}`}>
-                    <Play className="h-4 w-4 mr-2" />
-                    Open Demo
-                  </Link>
-                </Button>
+                <div className="flex items-center gap-2 shrink-0">
+                  {android.is_bespoke && android.public_demo_token && (
+                    <CopyDemoLinkButton token={android.public_demo_token} />
+                  )}
+                  <Button
+                    asChild
+                    variant="outline"
+                    size="sm"
+                    className="border-aether text-aether hover:bg-aether hover:text-white bg-transparent"
+                  >
+                    <Link href={`/demo/${android.id}`}>
+                      <Play className="h-4 w-4 mr-2" />
+                      Open Demo
+                    </Link>
+                  </Button>
+                </div>
               </li>
             ))}
           </ul>

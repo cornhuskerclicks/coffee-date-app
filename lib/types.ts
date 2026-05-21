@@ -20,6 +20,11 @@ export interface Android {
   // renders verbatim as the first chat bubble. Standard Androids leave
   // this null and rely on extractFirstMessage in components/demo-chat.tsx.
   opening_message?: string | null
+  // Public demo link: bespoke androids get a token at insert time. The
+  // token alone is not enough — public_demo_enabled must also be true,
+  // enforced by the androids_public_demo_read RLS policy.
+  public_demo_token?: string | null
+  public_demo_enabled?: boolean | null
   business_context: BusinessContext | CoffeeDateContext | null
   created_at: string
   updated_at: string

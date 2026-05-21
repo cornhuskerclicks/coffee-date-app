@@ -45,7 +45,9 @@ export async function updateSession(request: NextRequest) {
     request.nextUrl.pathname.startsWith("/api/audit/") ||
     request.nextUrl.pathname.startsWith("/quiz/u/") ||
     request.nextUrl.pathname.startsWith("/quiz/s/") ||
-    request.nextUrl.pathname.startsWith("/api/quiz/")
+    request.nextUrl.pathname.startsWith("/api/quiz/") ||
+    request.nextUrl.pathname.startsWith("/demo/public/") ||
+    request.nextUrl.pathname.startsWith("/api/demo/public/")
   )
 
   if (!user && !isPublicRoute) {

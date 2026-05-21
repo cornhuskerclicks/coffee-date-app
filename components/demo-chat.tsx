@@ -11,10 +11,26 @@ import { useRouter } from "next/navigation"
 import type { Android } from "@/lib/types"
 import { DemoLinkProspectModal } from "@/components/demo-link-prospect-modal"
 
-interface DemoChatProps {
+interface DemoChatBaseProps {
   android: Android
-  userId: string
   autoPresent?: boolean
+}
+
+// Discriminated union: an authenticated operator runs the demo with a
+// userId (and may link a prospect), OR an anonymous visitor opens a
+// shared public link with a publicToken (and gets a presentation-only
+// experience). The two states are mutually exclusive.
+type DemoChatProps =
+  | (DemoChatBaseProps & { userId: string; publicToken?: never })
+  | (DemoChatBaseProps & { userId: null; publicToken: string })
+
+function stripCompletionMarker(text: string): string {
+  // The bespoke prompt convention is to emit `[CONVERSATION_COMPLETE]`
+  // as a sentinel for completion logging. The marker must never reach
+  // the rendered chat bubble. Strip it (and any surrounding whitespace
+  // it leaves behind) at render time only — the raw string is still
+  // available for detection in onFinish.
+  return text.replace(/\s*\[CONVERSATION_COMPLETE\]\s*/g, "").trimEnd()
 }
 
 function normalizeMessageText(message: any): string {
@@ -92,7 +108,14 @@ const userBubble = {
   fontFamily: "'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif",
 }
 
-export default function DemoChat({ android, userId, autoPresent = false }: DemoChatProps) {
+export default function DemoChat(props: DemoChatProps) {
+  const { android, userId, autoPresent = false } = props
+  // publicToken only exists on the public-link variant. When set, the
+  // chat hits the unauthenticated /api/demo/public/chat route, the demo
+  // log goes via /api/demo/public/log, and operator-only UI (Link
+  // prospect, Back to /demo) is hidden.
+  const publicToken = "publicToken" in props ? props.publicToken : undefined
+  const isPublic = publicToken != null
   const router = useRouter()
   const messagesEndRef = useRef<HTMLDivElement>(null)
   const [input, setInput] = useState("")
@@ -110,6 +133,15 @@ export default function DemoChat({ android, userId, autoPresent = false }: DemoC
   // Reset-demo confirmation dialog. Gating the reset behind a confirm step
   // prevents accidental clicks during a live demo from wiping the chat.
   const [resetDialogOpen, setResetDialogOpen] = useState(false)
+
+  // Public-link conversation completion guard. The bespoke prompt is
+  // expected to emit `[CONVERSATION_COMPLETE]` once the prospect has
+  // finished. We POST the transcript to /api/demo/public/log exactly
+  // once and never again, even if the marker re-appears in later
+  // messages. Operator (authenticated) demos use the existing log paths
+  // and ignore this entirely.
+  const conversationCompleteRef = useRef(false)
+  const sessionIdRef = useRef<string>(typeof crypto !== "undefined" && "randomUUID" in crypto ? crypto.randomUUID() : `${Date.now()}-${Math.random()}`)
 
   const companyName =
     android.business_context?.company_name ||
@@ -140,17 +172,60 @@ export default function DemoChat({ android, userId, autoPresent = false }: DemoC
         )
 
   const { messages, sendMessage, setMessages, status, error } = useChat({
-    transport: new DefaultChatTransport({
-      api: `/api/chat?androidId=${android.id}`,
-    }),
+    transport: new DefaultChatTransport(
+      isPublic
+        ? {
+            // Public-link chat. The route resolves the android by token
+            // server-side via anon-readable RLS; no session cookies used.
+            api: "/api/demo/public/chat",
+            body: { token: publicToken },
+          }
+        : {
+            api: `/api/chat?androidId=${android.id}`,
+          },
+    ),
     onError: (error) => {
       console.error("[v0] Chat error:", error)
     },
     onResponse: (response) => {
       console.log("[v0] Chat response received:", response.status)
     },
-    onFinish: (message) => {
+    onFinish: ({ message, messages: finalMessages }) => {
       console.log("[v0] Chat finished:", message)
+
+      // Public-link mode only: detect [CONVERSATION_COMPLETE] in the
+      // assistant's just-finished message and post the transcript to
+      // the public log endpoint. Standard (operator) demos take a
+      // different code path and must not trigger here.
+      if (!isPublic || conversationCompleteRef.current) return
+
+      const finishedText = normalizeMessageText(message)
+      if (!finishedText.includes("[CONVERSATION_COMPLETE]")) return
+
+      conversationCompleteRef.current = true
+
+      // `finalMessages` from onFinish is the authoritative transcript
+      // including the just-finished assistant turn — no reconstruction
+      // needed. Strip the marker from the persisted copy too so the
+      // operator sees a clean transcript.
+      const transcript = finalMessages.map((m) => ({
+        id: m.id,
+        role: m.role,
+        text: stripCompletionMarker(normalizeMessageText(m)),
+      }))
+
+      fetch("/api/demo/public/log", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          token: publicToken,
+          sessionId: sessionIdRef.current,
+          messages: transcript,
+          completedAt: new Date().toISOString(),
+        }),
+      }).catch((err) => {
+        console.log("[v0] Public demo log POST failed:", err)
+      })
     },
   })
 
@@ -428,7 +503,7 @@ export default function DemoChat({ android, userId, autoPresent = false }: DemoC
               )}
 
               {messages.map((m, i) => {
-                const text = normalizeMessageText(m)
+                const text = stripCompletionMarker(normalizeMessageText(m))
                 if (!text) return null
                 const isUser = m.role === "user"
                 return (
@@ -662,17 +737,19 @@ export default function DemoChat({ android, userId, autoPresent = false }: DemoC
             >
               <div className="flex items-center justify-between mb-1">
                 <div className="flex items-center gap-3">
-                  <Button
-                    onClick={handleBack}
-                    size="icon"
-                    variant="ghost"
-                    className="transition-all duration-300 h-8 w-8"
-                    style={{
-                      color: isDarkMode ? "#ffffff" : "#333333",
-                    }}
-                  >
-                    <ArrowLeft className="h-4 w-4" />
-                  </Button>
+                  {!isPublic && (
+                    <Button
+                      onClick={handleBack}
+                      size="icon"
+                      variant="ghost"
+                      className="transition-all duration-300 h-8 w-8"
+                      style={{
+                        color: isDarkMode ? "#ffffff" : "#333333",
+                      }}
+                    >
+                      <ArrowLeft className="h-4 w-4" />
+                    </Button>
+                  )}
                   <div>
                     <h1 className="text-lg font-semibold flex items-center gap-2" style={{ color: isDarkMode ? "#ffffff" : "#000000" }}>
                       <span>
@@ -706,20 +783,22 @@ export default function DemoChat({ android, userId, autoPresent = false }: DemoC
                   >
                     <RotateCcw className="h-3.5 w-3.5" />
                   </button>
-                  <button
-                    onClick={() => setLinkModalOpen(true)}
-                    className="flex items-center gap-2 px-3 py-1.5 text-sm border border-white/10 hover:border-white/20 rounded-lg transition-colors"
-                    style={{
-                      color: linkedProspectId
-                        ? "#00AAFF"
-                        : isDarkMode
-                          ? "rgba(255,255,255,0.5)"
-                          : "rgba(0,0,0,0.5)",
-                    }}
-                  >
-                    <Link2 className="h-3.5 w-3.5" />
-                    {linkedProspectId ? "Prospect linked" : "Link prospect"}
-                  </button>
+                  {!isPublic && (
+                    <button
+                      onClick={() => setLinkModalOpen(true)}
+                      className="flex items-center gap-2 px-3 py-1.5 text-sm border border-white/10 hover:border-white/20 rounded-lg transition-colors"
+                      style={{
+                        color: linkedProspectId
+                          ? "#00AAFF"
+                          : isDarkMode
+                            ? "rgba(255,255,255,0.5)"
+                            : "rgba(0,0,0,0.5)",
+                      }}
+                    >
+                      <Link2 className="h-3.5 w-3.5" />
+                      {linkedProspectId ? "Prospect linked" : "Link prospect"}
+                    </button>
+                  )}
                   <button
                     onClick={() => setPresentationMode(true)}
                     className="flex items-center gap-2 px-3 py-1.5 text-sm text-white/50 hover:text-white border border-white/10 hover:border-white/20 rounded-lg transition-colors"
@@ -740,15 +819,17 @@ export default function DemoChat({ android, userId, autoPresent = false }: DemoC
                   >
                     {isDarkMode ? "☀️" : "🌙"}
                   </Button>
-                  <Button
-                    onClick={handleNewChat}
-                    size="sm"
-                    variant="ghost"
-                    className="text-aether hover:bg-aether/10 hover:text-aether transition-all duration-300"
-                  >
-                    <RefreshCw className="h-4 w-4 mr-1" />
-                    New Chat
-                  </Button>
+                  {!isPublic && (
+                    <Button
+                      onClick={handleNewChat}
+                      size="sm"
+                      variant="ghost"
+                      className="text-aether hover:bg-aether/10 hover:text-aether transition-all duration-300"
+                    >
+                      <RefreshCw className="h-4 w-4 mr-1" />
+                      New Chat
+                    </Button>
+                  )}
                 </div>
               </div>
             </header>
@@ -791,7 +872,7 @@ export default function DemoChat({ android, userId, autoPresent = false }: DemoC
               )}
 
               {messages.map((m, i) => {
-                const text = normalizeMessageText(m)
+                const text = stripCompletionMarker(normalizeMessageText(m))
                 if (!text) return null
                 const isUser = m.role === "user"
                 return (
@@ -866,16 +947,18 @@ export default function DemoChat({ android, userId, autoPresent = false }: DemoC
         </div>
       )}
 
-      {/* Prospect-linking modal. Rendered at the root so it overlays both
-          the regular and presentation-mode views without being unmounted
-          when toggling between them. */}
-      <DemoLinkProspectModal
-        open={linkModalOpen}
-        onOpenChange={setLinkModalOpen}
-        userId={userId}
-        androidId={android.id}
-        onLinked={(id) => setLinkedProspectId(id)}
-      />
+      {/* Prospect-linking modal. Only mounted in operator (authenticated)
+          mode — the public-link variant has no userId, no prospects, and
+          no operator UI. */}
+      {!isPublic && userId && (
+        <DemoLinkProspectModal
+          open={linkModalOpen}
+          onOpenChange={setLinkModalOpen}
+          userId={userId}
+          androidId={android.id}
+          onLinked={(id) => setLinkedProspectId(id)}
+        />
+      )}
 
       {/* Reset-demo confirmation. Inline overlay (no shadcn AlertDialog in
           this project) so it stays self-contained and matches the rest of
