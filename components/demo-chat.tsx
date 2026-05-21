@@ -24,6 +24,15 @@ type DemoChatProps =
   | (DemoChatBaseProps & { userId: string; publicToken?: never })
   | (DemoChatBaseProps & { userId: null; publicToken: string })
 
+function stripCompletionMarker(text: string): string {
+  // The bespoke prompt convention is to emit `[CONVERSATION_COMPLETE]`
+  // as a sentinel for completion logging. The marker must never reach
+  // the rendered chat bubble. Strip it (and any surrounding whitespace
+  // it leaves behind) at render time only — the raw string is still
+  // available for detection in onFinish.
+  return text.replace(/\s*\[CONVERSATION_COMPLETE\]\s*/g, "").trimEnd()
+}
+
 function normalizeMessageText(message: any): string {
   if (!message) return ""
   if (typeof message.content === "string") return message.content
@@ -125,6 +134,15 @@ export default function DemoChat(props: DemoChatProps) {
   // prevents accidental clicks during a live demo from wiping the chat.
   const [resetDialogOpen, setResetDialogOpen] = useState(false)
 
+  // Public-link conversation completion guard. The bespoke prompt is
+  // expected to emit `[CONVERSATION_COMPLETE]` once the prospect has
+  // finished. We POST the transcript to /api/demo/public/log exactly
+  // once and never again, even if the marker re-appears in later
+  // messages. Operator (authenticated) demos use the existing log paths
+  // and ignore this entirely.
+  const conversationCompleteRef = useRef(false)
+  const sessionIdRef = useRef<string>(typeof crypto !== "undefined" && "randomUUID" in crypto ? crypto.randomUUID() : `${Date.now()}-${Math.random()}`)
+
   const companyName =
     android.business_context?.company_name ||
     android.business_context?.businessName ||
@@ -172,8 +190,42 @@ export default function DemoChat(props: DemoChatProps) {
     onResponse: (response) => {
       console.log("[v0] Chat response received:", response.status)
     },
-    onFinish: (message) => {
+    onFinish: ({ message, messages: finalMessages }) => {
       console.log("[v0] Chat finished:", message)
+
+      // Public-link mode only: detect [CONVERSATION_COMPLETE] in the
+      // assistant's just-finished message and post the transcript to
+      // the public log endpoint. Standard (operator) demos take a
+      // different code path and must not trigger here.
+      if (!isPublic || conversationCompleteRef.current) return
+
+      const finishedText = normalizeMessageText(message)
+      if (!finishedText.includes("[CONVERSATION_COMPLETE]")) return
+
+      conversationCompleteRef.current = true
+
+      // `finalMessages` from onFinish is the authoritative transcript
+      // including the just-finished assistant turn — no reconstruction
+      // needed. Strip the marker from the persisted copy too so the
+      // operator sees a clean transcript.
+      const transcript = finalMessages.map((m) => ({
+        id: m.id,
+        role: m.role,
+        text: stripCompletionMarker(normalizeMessageText(m)),
+      }))
+
+      fetch("/api/demo/public/log", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          token: publicToken,
+          sessionId: sessionIdRef.current,
+          messages: transcript,
+          completedAt: new Date().toISOString(),
+        }),
+      }).catch((err) => {
+        console.log("[v0] Public demo log POST failed:", err)
+      })
     },
   })
 
@@ -451,7 +503,7 @@ export default function DemoChat(props: DemoChatProps) {
               )}
 
               {messages.map((m, i) => {
-                const text = normalizeMessageText(m)
+                const text = stripCompletionMarker(normalizeMessageText(m))
                 if (!text) return null
                 const isUser = m.role === "user"
                 return (
@@ -820,7 +872,7 @@ export default function DemoChat(props: DemoChatProps) {
               )}
 
               {messages.map((m, i) => {
-                const text = normalizeMessageText(m)
+                const text = stripCompletionMarker(normalizeMessageText(m))
                 if (!text) return null
                 const isUser = m.role === "user"
                 return (

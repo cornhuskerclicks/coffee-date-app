@@ -12,7 +12,7 @@ import { NextResponse } from "next/server"
 export async function POST(req: Request) {
   try {
     const body = await req.json()
-    const { token, sessionId } = body
+    const { token, sessionId, messages, completedAt } = body
 
     if (!token || typeof token !== "string") {
       return NextResponse.json({ error: "Missing demo token" }, { status: 400 })
@@ -58,6 +58,8 @@ export async function POST(req: Request) {
         niche_name: null,
         session_id: sessionId || null,
         via_public_link: true,
+        messages: Array.isArray(messages) ? messages : null,
+        completed_at: completedAt || new Date().toISOString(),
       })
       .select()
       .single()
