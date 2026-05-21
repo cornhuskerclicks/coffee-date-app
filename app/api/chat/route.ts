@@ -48,10 +48,14 @@ export async function POST(request: Request) {
     console.log("[v0] Prompt length:", android.prompt?.length || 0)
     console.log("[v0] First 200 chars of prompt:", android.prompt?.substring(0, 200))
 
-    console.log("[v0] Creating streamText with model: openai/gpt-4o-mini")
+    // Match the model used by the rest of the project (outreach, audit,
+    // agents, mission, etc. all use claude-sonnet-4-20250514). The demo
+    // chat must use the same model so bespoke prompts behave identically
+    // to the rest of the system.
+    console.log("[v0] Creating streamText with model: claude-sonnet-4-20250514")
 
     const result = streamText({
-      model: "openai/gpt-4o-mini",
+      model: "anthropic/claude-sonnet-4-20250514",
       system: android.prompt,
       messages: convertToModelMessages(messages),
     })
