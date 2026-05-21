@@ -11,6 +11,11 @@ export interface Android {
   user_id: string
   name: string
   prompt: string
+  // Top-level company name (mirrors the androids.company_name column).
+  // Bespoke Androids rely on this for the demo header since their
+  // business_context is null.
+  company_name?: string | null
+  is_bespoke?: boolean | null
   business_context: BusinessContext | CoffeeDateContext | null
   created_at: string
   updated_at: string
