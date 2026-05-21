@@ -34,7 +34,7 @@ export async function POST(request: Request) {
         "anthropic-version": "2023-06-01",
       },
       body: JSON.stringify({
-        model: "claude-sonnet-4-20250514",
+        model: "claude-sonnet-4-5-20250929",
         max_tokens: 500,
         system: "You are the AI engine inside Aether Revive, an AI client acquisition system. Generate a complete sellable service offer for someone building their first AI agency. Always use USD. Never use GBP or any other currency. Return valid JSON only. No markdown. No explanation. Just the JSON object.",
         messages: [{

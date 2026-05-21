@@ -76,7 +76,7 @@ export async function POST(request: Request) {
         "anthropic-version": "2023-06-01",
       },
       body: JSON.stringify({
-        model: "claude-sonnet-4-20250514",
+        model: "claude-sonnet-4-5-20250929",
         max_tokens: 2000,
         system: "You are the AI engine inside Aether Revive. Write a concise, professional proposal for an AI service. The proposal must be client-ready — clear, specific, and easy to say yes to. No jargon. No fluff. Write in American English and quote every monetary figure in US dollars ($) — never GBP, never £. Return valid JSON only. No markdown. No explanation.",
         messages: [{

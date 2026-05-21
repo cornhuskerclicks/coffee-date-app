@@ -25,7 +25,7 @@ export async function POST(request: Request) {
       "anthropic-version": "2023-06-01",
     },
     body: JSON.stringify({
-      model: "claude-sonnet-4-20250514",
+      model: "claude-sonnet-4-5-20250929",
       max_tokens: 400,
       system: `You are an expert AI business consultant who helps marketing agencies and entrepreneurs identify high-value niches for AI dead lead revival services. You write compelling, specific, credible analysis that makes people excited to pursue a niche. Never be generic. Always include specific numbers, realistic revenue figures, and insider knowledge about the niche. Write like someone who has actually worked in this industry.`,
       messages: [{

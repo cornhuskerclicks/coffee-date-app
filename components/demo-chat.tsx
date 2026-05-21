@@ -124,13 +124,20 @@ export default function DemoChat({ android, userId, autoPresent = false }: DemoC
     android.business_context?.opening_service_phrase ||
     (android.business_context?.niche ? `getting a ${android.business_context.niche} quote` : "the service we discussed")
 
-  const firstAIMessage = extractFirstMessage(
-    android.prompt || "",
-    android.name,
-    companyName,
-    prospectName,
-    openingServicePhrase,
-  )
+  // Bespoke Androids set an explicit opening_message that we render
+  // verbatim as the first bubble. No regex extraction, no fallback.
+  // Standard Androids (and legacy bespoke without opening_message) keep
+  // the existing extractFirstMessage behavior unchanged.
+  const firstAIMessage =
+    android.is_bespoke && android.opening_message
+      ? android.opening_message
+      : extractFirstMessage(
+          android.prompt || "",
+          android.name,
+          companyName,
+          prospectName,
+          openingServicePhrase,
+        )
 
   const { messages, sendMessage, setMessages, status, error } = useChat({
     transport: new DefaultChatTransport({
@@ -667,8 +674,22 @@ export default function DemoChat({ android, userId, autoPresent = false }: DemoC
                     <ArrowLeft className="h-4 w-4" />
                   </Button>
                   <div>
-                    <h1 className="text-lg font-semibold" style={{ color: isDarkMode ? "#ffffff" : "#000000" }}>
-                      {android.name} · {companyName}
+                    <h1 className="text-lg font-semibold flex items-center gap-2" style={{ color: isDarkMode ? "#ffffff" : "#000000" }}>
+                      <span>
+                        {android.name} · {companyName}
+                      </span>
+                      {android.is_bespoke && (
+                        <span
+                          className="text-[10px] font-bold tracking-wider px-1.5 py-0.5 rounded uppercase"
+                          style={{
+                            backgroundColor: "rgba(0, 170, 255, 0.15)",
+                            color: "#00AAFF",
+                            border: "1px solid rgba(0, 170, 255, 0.3)",
+                          }}
+                        >
+                          Bespoke
+                        </span>
+                      )}
                     </h1>
                     <p className="text-xs" style={{ color: isDarkMode ? "#999999" : "#666666" }}>
                       Coffee Date Demo

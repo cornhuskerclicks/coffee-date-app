@@ -16,6 +16,10 @@ export interface Android {
   // business_context is null.
   company_name?: string | null
   is_bespoke?: boolean | null
+  // Bespoke Androids may set an explicit opening_message that the demo
+  // renders verbatim as the first chat bubble. Standard Androids leave
+  // this null and rely on extractFirstMessage in components/demo-chat.tsx.
+  opening_message?: string | null
   business_context: BusinessContext | CoffeeDateContext | null
   created_at: string
   updated_at: string
