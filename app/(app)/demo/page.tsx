@@ -7,6 +7,7 @@ import Link from "next/link"
 import DeleteAndroidButton from "@/components/delete-android-button"
 import DemoModeCards from "@/components/demo-mode-cards"
 import StartDemoButtons from "@/components/start-demo-buttons"
+import { CopyDemoLinkButton } from "@/components/copy-demo-link-button"
 
 export default async function DemoPage() {
   const supabase = await createClient()
@@ -162,11 +163,16 @@ export default async function DemoPage() {
                         <CardContent className="p-4">
                           <div className="flex items-start justify-between gap-4">
                             <div className="flex-1 min-w-0">
-                              <div className="flex items-center gap-2 mb-1">
+                              <div className="flex items-center gap-2 mb-1 flex-wrap">
                                 <h3 className="font-semibold text-white truncate">{android.name}</h3>
                                 <span className="text-[10px] font-medium text-emerald-400 bg-emerald-400/10 px-2 py-0.5 rounded-full">
                                   Active
                                 </span>
+                                {android.is_bespoke && (
+                                  <span className="text-[10px] font-medium text-[#00AAFF] bg-[#00AAFF]/15 px-2 py-0.5 rounded-full">
+                                    BESPOKE
+                                  </span>
+                                )}
                               </div>
                               <p className="text-sm text-white/50 truncate">
                                 {companyName}
@@ -179,19 +185,27 @@ export default async function DemoPage() {
                               </div>
                             </div>
 
-                            {/* Action Icons - Edit and Delete only */}
-                            <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
-                              <Button
-                                asChild
-                                size="icon"
-                                variant="ghost"
-                                className="h-8 w-8 text-white/50 hover:text-white hover:bg-white/10"
-                              >
-                                <Link href="/prompt-generator">
-                                  <Pencil className="h-4 w-4" />
-                                </Link>
-                              </Button>
-                              <DeleteAndroidButton androidId={android.id} androidName={android.name} />
+                            {/* Action area: copy-link is always visible for
+                                bespoke androids so operators can grab the
+                                shareable URL without hovering. Edit/Delete
+                                stay hover-revealed to keep the row tidy. */}
+                            <div className="flex items-center gap-1 shrink-0">
+                              {android.is_bespoke && android.public_demo_token && (
+                                <CopyDemoLinkButton token={android.public_demo_token} />
+                              )}
+                              <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                                <Button
+                                  asChild
+                                  size="icon"
+                                  variant="ghost"
+                                  className="h-8 w-8 text-white/50 hover:text-white hover:bg-white/10"
+                                >
+                                  <Link href="/prompt-generator">
+                                    <Pencil className="h-4 w-4" />
+                                  </Link>
+                                </Button>
+                                <DeleteAndroidButton androidId={android.id} androidName={android.name} />
+                              </div>
                             </div>
                           </div>
 
