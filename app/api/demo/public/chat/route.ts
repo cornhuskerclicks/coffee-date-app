@@ -1,5 +1,6 @@
 import { createClient as createSupabaseJs } from "@supabase/supabase-js"
 import { streamText, convertToModelMessages, type UIMessage } from "ai"
+import { createAnthropic } from "@ai-sdk/anthropic"
 import { NextResponse } from "next/server"
 
 export const maxDuration = 30
@@ -11,6 +12,10 @@ export const maxDuration = 30
  * it server-side using the anon key (the `androids_public_demo_read` RLS
  * policy gates this to bespoke + token + enabled rows). No user session
  * is required — these links are meant to be shared with prospects.
+ *
+ * Uses the ANTHROPIC_API_KEY directly (same as other routes in the app)
+ * rather than the Vercel AI Gateway, ensuring the demo works independently
+ * of Vercel credit balance.
  */
 export async function POST(req: Request) {
   try {
@@ -18,6 +23,12 @@ export async function POST(req: Request) {
 
     if (!token || typeof token !== "string") {
       return NextResponse.json({ error: "Missing demo token" }, { status: 400 })
+    }
+
+    // Verify ANTHROPIC_API_KEY is configured
+    if (!process.env.ANTHROPIC_API_KEY) {
+      console.log("[v0] Public demo: ANTHROPIC_API_KEY not configured")
+      return NextResponse.json({ error: "AI service not configured" }, { status: 500 })
     }
 
     const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL
@@ -43,12 +54,18 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: "Demo not available" }, { status: 403 })
     }
 
-    console.log("[v0] Public demo chat: streaming with claude-sonnet-4-5-20250929")
+    console.log("[v0] Public demo chat: streaming with claude-sonnet-4-5-20250929 via ANTHROPIC_API_KEY")
+
+    // Use Anthropic provider directly with the API key (consistent with other
+    // routes in the app) instead of Vercel AI Gateway
+    const anthropic = createAnthropic({
+      apiKey: process.env.ANTHROPIC_API_KEY,
+    })
 
     const result = streamText({
-      model: "anthropic/claude-sonnet-4-5-20250929",
+      model: anthropic("claude-sonnet-4-5-20250929"),
       system: android.prompt,
-      messages: convertToModelMessages(messages),
+      messages: await convertToModelMessages(messages),
     })
 
     return result.toUIMessageStreamResponse()
