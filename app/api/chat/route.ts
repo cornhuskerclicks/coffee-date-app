@@ -1,4 +1,5 @@
 import { streamText, convertToModelMessages } from "ai"
+import { createAnthropic } from "@ai-sdk/anthropic"
 import { createClient } from "@/lib/supabase/server"
 
 export const runtime = "nodejs"
@@ -8,14 +9,10 @@ export async function POST(request: Request) {
   try {
     console.log("[v0] ===== Chat API POST Request =====")
     console.log("[v0] Request URL:", request.url)
-    console.log("[v0] Request headers:", Object.fromEntries(request.headers.entries()))
 
     const body = await request.json()
-    console.log("[v0] Request body:", JSON.stringify(body, null, 2))
-
     const { messages } = body
     console.log("[v0] Messages count:", messages?.length || 0)
-    console.log("[v0] Messages:", JSON.stringify(messages, null, 2))
 
     // Get androidId from URL search params
     const url = new URL(request.url)
@@ -25,6 +22,12 @@ export async function POST(request: Request) {
     if (!androidId) {
       console.error("[v0] ERROR: Missing Android ID")
       return Response.json({ error: "Android ID is required" }, { status: 400 })
+    }
+
+    // Verify ANTHROPIC_API_KEY is configured
+    if (!process.env.ANTHROPIC_API_KEY) {
+      console.error("[v0] ERROR: ANTHROPIC_API_KEY not configured")
+      return Response.json({ error: "AI service not configured" }, { status: 500 })
     }
 
     const supabase = await createClient()
@@ -43,18 +46,19 @@ export async function POST(request: Request) {
     }
 
     console.log("[v0] Found android:", android.name)
-    console.log("[v0] Android ID:", android.id)
     console.log("[v0] Prompt exists:", !!android.prompt)
     console.log("[v0] Prompt length:", android.prompt?.length || 0)
-    console.log("[v0] First 200 chars of prompt:", android.prompt?.substring(0, 200))
 
-    // Match the model used by the rest of the project. Claude Sonnet 4.5
-    // (claude-sonnet-4-5-20250929) is the current production model so
-    // bespoke prompts behave identically to outreach, audit, agents, etc.
-    console.log("[v0] Creating streamText with model: claude-sonnet-4-5-20250929")
+    // Use Anthropic provider directly with the API key (consistent with other
+    // routes in the app) instead of Vercel AI Gateway
+    console.log("[v0] Creating streamText with claude-sonnet-4-5-20250929 via ANTHROPIC_API_KEY")
+
+    const anthropic = createAnthropic({
+      apiKey: process.env.ANTHROPIC_API_KEY,
+    })
 
     const result = streamText({
-      model: "anthropic/claude-sonnet-4-5-20250929",
+      model: anthropic("claude-sonnet-4-5-20250929"),
       system: android.prompt,
       messages: convertToModelMessages(messages),
     })
