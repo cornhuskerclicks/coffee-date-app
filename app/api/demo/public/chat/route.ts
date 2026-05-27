@@ -1,4 +1,5 @@
 import { createClient as createSupabaseJs } from "@supabase/supabase-js"
+import { anthropic } from "@ai-sdk/anthropic"
 import { streamText, convertToModelMessages, type UIMessage } from "ai"
 import { NextResponse } from "next/server"
 
@@ -46,7 +47,7 @@ export async function POST(req: Request) {
     console.log("[v0] Public demo chat: streaming with claude-sonnet-4-5-20250929")
 
     const result = streamText({
-      model: "anthropic/claude-sonnet-4-5-20250929",
+      model: anthropic("claude-sonnet-4-5-20250929"),
       system: android.prompt,
       messages: convertToModelMessages(messages),
     })

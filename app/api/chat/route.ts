@@ -1,4 +1,5 @@
 import { streamText, convertToModelMessages } from "ai"
+import { anthropic } from "@ai-sdk/anthropic"
 import { createClient } from "@/lib/supabase/server"
 
 export const runtime = "nodejs"
@@ -54,7 +55,7 @@ export async function POST(request: Request) {
     console.log("[v0] Creating streamText with model: claude-sonnet-4-5-20250929")
 
     const result = streamText({
-      model: "anthropic/claude-sonnet-4-5-20250929",
+      model: anthropic("claude-sonnet-4-5-20250929"),
       system: android.prompt,
       messages: convertToModelMessages(messages),
     })
