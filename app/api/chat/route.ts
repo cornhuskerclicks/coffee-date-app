@@ -60,7 +60,7 @@ export async function POST(request: Request) {
     const result = streamText({
       model: anthropic("claude-sonnet-4-5-20250929"),
       system: android.prompt,
-      messages: convertToModelMessages(messages),
+      messages: await convertToModelMessages(messages),
     })
 
     console.log("[v0] Streaming response created, returning toUIMessageStreamResponse()")
